@@ -4,7 +4,7 @@ using System.Numerics;
 
 using Raylib_cs;
 using rlImGui_cs;
-using ImGuiNET;
+using Hexa.NET.ImGui;
 
 namespace editor_example
 {
@@ -47,9 +47,8 @@ namespace editor_example
 
                 // draw the view
                 rlImGui.ImageRenderTextureFit(ViewTexture, true);
-
-                ImGui.End();
             }
+            ImGui.End();
             ImGui.PopStyleVar();
         }
 

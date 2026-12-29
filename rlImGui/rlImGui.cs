@@ -17,17 +17,16 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 
 using Raylib_cs;
-using ImGuiNET;
+using Hexa.NET.ImGui;
 
 namespace rlImGui_cs
 {
     public static class rlImGui
     {
-        internal static IntPtr ImGuiContext = IntPtr.Zero;
+        internal static ImGuiContextPtr ImGuiContext = default;
 
-        private static ImGuiMouseCursor CurrentMouseCursor = ImGuiMouseCursor.COUNT;
+        private static ImGuiMouseCursor CurrentMouseCursor = ImGuiMouseCursor.Count;
         private static Dictionary<ImGuiMouseCursor, MouseCursor> MouseCursorMap = new Dictionary<ImGuiMouseCursor, MouseCursor>();
-        private static Texture2D FontTexture;
 
         static Dictionary<KeyboardKey, ImGuiKey> RaylibKeyMap = new Dictionary<KeyboardKey, ImGuiKey>();
 
@@ -84,8 +83,6 @@ namespace rlImGui_cs
             LastAltPressed = false;
             LastSuperPressed = false;
 
-            FontTexture.Id = 0;
-
             SetupKeymap();
 
             ImGuiContext = ImGui.CreateContext();
@@ -102,16 +99,16 @@ namespace rlImGui_cs
             RaylibKeyMap[KeyboardKey.Minus] = ImGuiKey.Minus;
             RaylibKeyMap[KeyboardKey.Period] = ImGuiKey.Period;
             RaylibKeyMap[KeyboardKey.Slash] = ImGuiKey.Slash;
-            RaylibKeyMap[KeyboardKey.Zero] = ImGuiKey._0;
-            RaylibKeyMap[KeyboardKey.One] = ImGuiKey._1;
-            RaylibKeyMap[KeyboardKey.Two] = ImGuiKey._2;
-            RaylibKeyMap[KeyboardKey.Three] = ImGuiKey._3;
-            RaylibKeyMap[KeyboardKey.Four] = ImGuiKey._4;
-            RaylibKeyMap[KeyboardKey.Five] = ImGuiKey._5;
-            RaylibKeyMap[KeyboardKey.Six] = ImGuiKey._6;
-            RaylibKeyMap[KeyboardKey.Seven] = ImGuiKey._7;
-            RaylibKeyMap[KeyboardKey.Eight] = ImGuiKey._8;
-            RaylibKeyMap[KeyboardKey.Nine] = ImGuiKey._9;
+            RaylibKeyMap[KeyboardKey.Zero] = ImGuiKey.Key0;
+            RaylibKeyMap[KeyboardKey.One] = ImGuiKey.Key1;
+            RaylibKeyMap[KeyboardKey.Two] = ImGuiKey.Key2;
+            RaylibKeyMap[KeyboardKey.Three] = ImGuiKey.Key3;
+            RaylibKeyMap[KeyboardKey.Four] = ImGuiKey.Key4;
+            RaylibKeyMap[KeyboardKey.Five] = ImGuiKey.Key5;
+            RaylibKeyMap[KeyboardKey.Six] = ImGuiKey.Key6;
+            RaylibKeyMap[KeyboardKey.Seven] = ImGuiKey.Key7;
+            RaylibKeyMap[KeyboardKey.Eight] = ImGuiKey.Key8;
+            RaylibKeyMap[KeyboardKey.Nine] = ImGuiKey.Key9;
             RaylibKeyMap[KeyboardKey.Semicolon] = ImGuiKey.Semicolon;
             RaylibKeyMap[KeyboardKey.Equal] = ImGuiKey.Equal;
             RaylibKeyMap[KeyboardKey.A] = ImGuiKey.A;
@@ -211,56 +208,35 @@ namespace rlImGui_cs
             MouseCursorMap[ImGuiMouseCursor.TextInput] = MouseCursor.IBeam;
             MouseCursorMap[ImGuiMouseCursor.Hand] = MouseCursor.PointingHand;
             MouseCursorMap[ImGuiMouseCursor.ResizeAll] = MouseCursor.ResizeAll;
-            MouseCursorMap[ImGuiMouseCursor.ResizeEW] = MouseCursor.ResizeEw;
-            MouseCursorMap[ImGuiMouseCursor.ResizeNESW] = MouseCursor.ResizeNesw;
-            MouseCursorMap[ImGuiMouseCursor.ResizeNS] = MouseCursor.ResizeNs;
-            MouseCursorMap[ImGuiMouseCursor.ResizeNWSE] = MouseCursor.ResizeNwse;
+            MouseCursorMap[ImGuiMouseCursor.ResizeEw] = MouseCursor.ResizeEw;
+            MouseCursorMap[ImGuiMouseCursor.ResizeNesw] = MouseCursor.ResizeNesw;
+            MouseCursorMap[ImGuiMouseCursor.ResizeNs] = MouseCursor.ResizeNs;
+            MouseCursorMap[ImGuiMouseCursor.ResizeNwse] = MouseCursor.ResizeNwse;
             MouseCursorMap[ImGuiMouseCursor.NotAllowed] = MouseCursor.NotAllowed;
         }
 
         /// <summary>
-        /// Forces the font texture atlas to be recomputed and re-cached
+        /// Does nothing, kept so existing code still compiles.
+        /// ImGui now builds font glyphs on demand and asks the backend to update the atlas texture, so fonts can be added at any time between frames.
         /// </summary>
-        public static unsafe void ReloadFonts()
+        [Obsolete("Font textures are now updated automatically, this call is no longer needed.")]
+        public static void ReloadFonts()
         {
-            ImGui.SetCurrentContext(ImGuiContext);
-            ImGuiIOPtr io = ImGui.GetIO();
-
-            int width, height, bytesPerPixel;
-            io.Fonts.GetTexDataAsRGBA32(out byte* pixels, out width, out height, out bytesPerPixel);
-
-            Raylib_cs.Image image = new Image
-            {
-                Data = pixels,
-                Width = width,
-                Height = height,
-                Mipmaps = 1,
-                Format = PixelFormat.UncompressedR8G8B8A8,
-            };
-
-            if (Raylib.IsTextureValid(FontTexture))
-                Raylib.UnloadTexture(FontTexture);
-
-            FontTexture = Raylib.LoadTextureFromImage(image);
-
-            io.Fonts.SetTexID(new IntPtr(FontTexture.Id));
         }
 
-        unsafe internal static sbyte* rImGuiGetClipText(IntPtr userData)
+        unsafe internal static byte* rImGuiGetClipText(ImGuiContext* context)
         {
-            return Raylib.GetClipboardText();
+            return (byte*)Raylib.GetClipboardText();
         }
 
-        unsafe internal static void rlImGuiSetClipText(IntPtr userData, sbyte* text)
+        unsafe internal static void rlImGuiSetClipText(ImGuiContext* context, byte* text)
         {
-            Raylib.SetClipboardText(text);
+            Raylib.SetClipboardText((sbyte*)text);
         }
 
-        private unsafe delegate sbyte* GetClipTextCallback(IntPtr userData);
-        private unsafe delegate void SetClipTextCallback(IntPtr userData, sbyte* text);
-
-        private static GetClipTextCallback GetClipCallback = null!;
-        private static SetClipTextCallback SetClipCallback = null!;
+        // these must be kept alive for as long as ImGui can call them
+        private static PlatformGetClipboardTextFn GetClipCallback = null!;
+        private static PlatformSetClipboardTextFn SetClipCallback = null!;
 
         public static bool LoadDefaultFont = true;
         public static bool LoadFontAwesome = true;
@@ -269,64 +245,64 @@ namespace rlImGui_cs
         /// End Custom initialization. Not needed if you call Setup. Only needed if you want to add custom setup code.
         /// must be proceeded by BeginInitImGui
         /// </summary>
-        public static void EndInitImGui()
+        public static unsafe void EndInitImGui()
         {
             SetupMouseCursors();
 
             ImGui.SetCurrentContext(ImGuiContext);
 
-            var fonts = ImGui.GetIO().Fonts;
+            ImGuiIOPtr io = ImGui.GetIO();
 
+            // icons are merged into the previous font, so without the default font the user fonts must be loaded first
             if (LoadDefaultFont)
-                ImGui.GetIO().Fonts.AddFontDefault();
+                io.Fonts.AddFontDefault();
+            else
+                SetupUserFonts?.Invoke(io);
 
-            if (LoadFontAwesome)
+            // ImGui asserts if there is no font to merge into
+            if (LoadFontAwesome && io.Fonts.Fonts.Size > 0)
             {
                 // remove this part if you don't want font awesome
                 unsafe
                 {
-                    ImFontConfig* icons_config = ImGuiNative.ImFontConfig_ImFontConfig();
-                    icons_config->MergeMode = 1;                      // merge the glyph ranges into the default font
+                    ImFontConfig* icons_config = ImGui.ImFontConfig();
+                    icons_config->MergeMode = 1;                      // merge the glyph ranges into the previous font
                     icons_config->PixelSnapH = 1;                     // don't try to render on partial pixels
-                    icons_config->FontDataOwnedByAtlas = 0;           // the font atlas does not own this font data
+                    icons_config->FontDataOwnedByAtlas = 1;           // the font atlas will free the font data when it is destroyed
 
                     icons_config->GlyphMaxAdvanceX = float.MaxValue;
                     icons_config->RasterizerMultiply = 1.0f;
                     icons_config->OversampleH = 2;
                     icons_config->OversampleV = 1;
 
-                    ushort[] IconRanges = new ushort[3];
-                    IconRanges[0] = IconFonts.FontAwesome6.IconMin;
-                    IconRanges[1] = IconFonts.FontAwesome6.IconMax;
-                    IconRanges[2] = 0;
+                    // this unmanaged memory must remain allocated for the entire run of rlImgui
+                    if (IconFonts.FontAwesome6.IconFontRanges == IntPtr.Zero)
+                        IconFonts.FontAwesome6.IconFontRanges = Marshal.AllocHGlobal(3 * sizeof(uint));
 
-                    fixed (ushort* range = &IconRanges[0])
-                    {
-                        // this unmanaged memory must remain allocated for the entire run of rlImgui
-                        IconFonts.FontAwesome6.IconFontRanges = Marshal.AllocHGlobal(6);
-                        Buffer.MemoryCopy(range, IconFonts.FontAwesome6.IconFontRanges.ToPointer(), 6, 6);
-                        icons_config->GlyphRanges = (ushort*)IconFonts.FontAwesome6.IconFontRanges.ToPointer();
+                    uint* iconRanges = (uint*)IconFonts.FontAwesome6.IconFontRanges;
+                    iconRanges[0] = IconFonts.FontAwesome6.IconMin;
+                    iconRanges[1] = IconFonts.FontAwesome6.IconMax;
+                    iconRanges[2] = 0;
+                    icons_config->GlyphRanges = iconRanges;
 
-                        byte[] fontDataBuffer = Convert.FromBase64String(IconFonts.FontAwesome6.IconFontData);
+                    // glyphs are loaded from the font data on demand, so it can not be a temporary managed buffer.
+                    // it must come from ImGui's allocator because the atlas owns it
+                    byte[] fontDataBuffer = Convert.FromBase64String(IconFonts.FontAwesome6.IconFontData);
+                    void* fontData = ImGui.MemAlloc((nuint)fontDataBuffer.Length);
+                    Marshal.Copy(fontDataBuffer, 0, (IntPtr)fontData, fontDataBuffer.Length);
 
-                        fixed (byte* buffer = fontDataBuffer)
-                        {
-                            var fontPtr = ImGui.GetIO().Fonts.AddFontFromMemoryTTF(new IntPtr(buffer), fontDataBuffer.Length, 11, icons_config, IconFonts.FontAwesome6.IconFontRanges);
-                        }
-                    }
+                    io.Fonts.AddFontFromMemoryTTF(fontData, fontDataBuffer.Length, 11, icons_config, iconRanges);
 
-                    ImGuiNative.ImFontConfig_destroy(icons_config);
+                    ImGui.Destroy(icons_config);
                 }
             }
 
-            ImGuiIOPtr io = ImGui.GetIO();
-
             ImGuiPlatformIOPtr platformIO = ImGui.GetPlatformIO();
 
-            if (SetupUserFonts != null)
-                SetupUserFonts(io);
+            if (LoadDefaultFont)
+                SetupUserFonts?.Invoke(io);
 
-            io.BackendFlags |= ImGuiBackendFlags.HasMouseCursors | ImGuiBackendFlags.HasSetMousePos | ImGuiBackendFlags.HasGamepad;
+            io.BackendFlags |= ImGuiBackendFlags.HasMouseCursors | ImGuiBackendFlags.HasSetMousePos | ImGuiBackendFlags.HasGamepad | ImGuiBackendFlags.RendererHasTextures;
 
             io.MousePos.X = 0;
             io.MousePos.Y = 0;
@@ -334,15 +310,14 @@ namespace rlImGui_cs
             // copy/paste callbacks
             unsafe
             {
-                SetClipCallback = new SetClipTextCallback(rlImGuiSetClipText);
-                platformIO.Platform_SetClipboardTextFn = Marshal.GetFunctionPointerForDelegate(SetClipCallback);
+                SetClipCallback = rlImGuiSetClipText;
+                platformIO.PlatformSetClipboardTextFn = (void*)Marshal.GetFunctionPointerForDelegate(SetClipCallback);
 
-                GetClipCallback = new GetClipTextCallback(rImGuiGetClipText);
-                platformIO.Platform_GetClipboardTextFn = Marshal.GetFunctionPointerForDelegate(GetClipCallback);
+                GetClipCallback = rImGuiGetClipText;
+                platformIO.PlatformGetClipboardTextFn = (void*)Marshal.GetFunctionPointerForDelegate(GetClipCallback);
+
+                platformIO.PlatformClipboardUserData = null;
             }
-
-            platformIO.Platform_ClipboardUserData = IntPtr.Zero;
-            ReloadFonts();
         }
 
         private static void SetMouseEvent(ImGuiIOPtr io, MouseButton rayMouse, ImGuiMouseButton imGuiMouse)
@@ -372,7 +347,9 @@ namespace rlImGui_cs
             if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX) || Raylib.IsWindowState(ConfigFlags.HighDpiWindow))
                     io.DisplayFramebufferScale = Raylib.GetWindowScaleDPI();
 
-            io.DeltaTime = dt >= 0 ? dt : Raylib.GetFrameTime();
+            // ImGui requires a delta time greater than zero
+            float deltaTime = dt >= 0 ? dt : Raylib.GetFrameTime();
+            io.DeltaTime = deltaTime > 0 ? deltaTime : 0.001f;
 
             if (io.WantSetMousePos)
             {
@@ -555,23 +532,21 @@ namespace rlImGui_cs
                             (int)(height * scale.Y));
         }
 
-        private static void TriangleVert(ImDrawVertPtr idx_vert)
+        private static void TriangleVert(in ImDrawVert idx_vert)
         {
-            Vector4 color = ImGui.ColorConvertU32ToFloat4(idx_vert.col);
+            uint col = idx_vert.Col;
 
-            Rlgl.Color4f(color.X, color.Y, color.Z, color.W);
-            Rlgl.TexCoord2f(idx_vert.uv.X, idx_vert.uv.Y);
-            Rlgl.Vertex2f(idx_vert.pos.X, idx_vert.pos.Y);
+            Rlgl.Color4ub((byte)col, (byte)(col >> 8), (byte)(col >> 16), (byte)(col >> 24));
+            Rlgl.TexCoord2f(idx_vert.Uv.X, idx_vert.Uv.Y);
+            Rlgl.Vertex2f(idx_vert.Pos.X, idx_vert.Pos.Y);
         }
 
-        private static void RenderTriangles(uint count, uint indexStart, ImVector<ushort> indexBuffer, ImPtrVector<ImDrawVertPtr> vertBuffer, IntPtr texturePtr)
+        private static unsafe void RenderTriangles(uint count, uint indexStart, ushort* indexBuffer, ImDrawVert* vertBuffer, ImTextureID texture)
         {
             if (count < 3)
                 return;
 
-            uint textureId = 0;
-            if (texturePtr != IntPtr.Zero)
-                textureId = (uint)texturePtr.ToInt32();
+            uint textureId = (uint)texture.Handle;
 
             Rlgl.Begin(DrawMode.Triangles);
             Rlgl.SetTexture(textureId);
@@ -584,47 +559,134 @@ namespace rlImGui_cs
                     Rlgl.SetTexture(textureId);
                 }
 
-                ushort indexA = indexBuffer[(int)indexStart + i];
-                ushort indexB = indexBuffer[(int)indexStart + i + 1];
-                ushort indexC = indexBuffer[(int)indexStart + i + 2];
-
-                ImDrawVertPtr vertexA = vertBuffer[indexA];
-                ImDrawVertPtr vertexB = vertBuffer[indexB];
-                ImDrawVertPtr vertexC = vertBuffer[indexC];
-
-                TriangleVert(vertexA);
-                TriangleVert(vertexB);
-                TriangleVert(vertexC);
+                TriangleVert(vertBuffer[indexBuffer[indexStart + i]]);
+                TriangleVert(vertBuffer[indexBuffer[indexStart + i + 1]]);
+                TriangleVert(vertBuffer[indexBuffer[indexStart + i + 2]]);
             }
             Rlgl.End();
         }
 
-        private delegate void Callback(ImDrawListPtr list, ImDrawCmdPtr cmd);
-
-        private static void RenderData()
+        private static unsafe Texture2D GetBackendTexture(ImTextureData* tex)
         {
+            return new Texture2D
+            {
+                Id = (uint)tex->TexID.Handle,
+                Width = tex->Width,
+                Height = tex->Height,
+                Mipmaps = 1,
+                Format = tex->Format == ImTextureFormat.Alpha8 ? PixelFormat.UncompressedGrayAlpha : PixelFormat.UncompressedR8G8B8A8,
+            };
+        }
+
+        private static unsafe void UploadTexture(ImTextureData* tex, void* pixels)
+        {
+            if (tex->Status == ImTextureStatus.WantCreate)
+            {
+                Texture2D layout = GetBackendTexture(tex);
+                Image image = new Image
+                {
+                    Data = pixels,
+                    Width = layout.Width,
+                    Height = layout.Height,
+                    Mipmaps = layout.Mipmaps,
+                    Format = layout.Format,
+                };
+
+                tex->SetTexID(new ImTextureID((ulong)Raylib.LoadTextureFromImage(image).Id));
+            }
+            else
+            {
+                Raylib.UpdateTexture(GetBackendTexture(tex), pixels);
+            }
+
+            tex->SetStatus(ImTextureStatus.Ok);
+        }
+
+        private static unsafe void DestroyTexture(ImTextureData* tex)
+        {
+            if (!tex->TexID.IsNull)
+                Raylib.UnloadTexture(GetBackendTexture(tex));
+
+            tex->SetTexID(ImTextureID.Null);
+            tex->SetStatus(ImTextureStatus.Destroyed);
+        }
+
+        /// <summary>
+        /// Handles a request from ImGui to create, update, or destroy one of the textures it manages (font atlases)
+        /// </summary>
+        private static unsafe void ProcessTexture(ImTextureData* tex)
+        {
+            switch (tex->Status)
+            {
+                case ImTextureStatus.WantCreate:
+                case ImTextureStatus.WantUpdates:
+                    if (tex->Format == ImTextureFormat.Alpha8)
+                    {
+                        // raylib has no alpha only format, so expand to white + alpha
+                        byte* source = (byte*)tex->GetPixels();
+                        byte[] grayAlpha = new byte[tex->Width * tex->Height * 2];
+                        for (int i = 0; i < grayAlpha.Length / 2; i++)
+                        {
+                            grayAlpha[i * 2] = 255;
+                            grayAlpha[i * 2 + 1] = source[i];
+                        }
+
+                        fixed (byte* pixels = grayAlpha)
+                            UploadTexture(tex, pixels);
+                    }
+                    else
+                    {
+                        UploadTexture(tex, tex->GetPixels());
+                    }
+                    break;
+
+                case ImTextureStatus.WantDestroy:
+                    // the texture may still be used by the current frame, ImGui will keep asking until it is destroyed
+                    if (tex->UnusedFrames > 0)
+                        DestroyTexture(tex);
+                    break;
+            }
+        }
+
+        // special callback value used by ImGui to request a render state reset, it is not a real function
+        private static readonly IntPtr ResetRenderStateCallback = new IntPtr(-8);
+
+        private static unsafe void RenderData()
+        {
+            ImDrawData* data = ImGui.GetDrawData();
+
+            if (data->Textures != null)
+            {
+                for (int i = 0; i < data->Textures->Size; i++)
+                    ProcessTexture((*data->Textures)[i]);
+            }
+
             Rlgl.DrawRenderBatchActive();
             Rlgl.DisableBackfaceCulling();
 
-            var data = ImGui.GetDrawData();
-
-            for (int l = 0; l < data.CmdListsCount; l++)
+            for (int l = 0; l < data->CmdLists.Size; l++)
             {
-                ImDrawListPtr commandList = data.CmdLists[l];
+                ImDrawList* commandList = data->CmdLists[l];
 
-                for (int cmdIndex = 0; cmdIndex < commandList.CmdBuffer.Size; cmdIndex++)
+                for (int cmdIndex = 0; cmdIndex < commandList->CmdBuffer.Size; cmdIndex++)
                 {
-                    var cmd = commandList.CmdBuffer[cmdIndex];
+                    ImDrawCmd* cmd = commandList->CmdBuffer.Data + cmdIndex;
 
-                    EnableScissor(cmd.ClipRect.X - data.DisplayPos.X, cmd.ClipRect.Y - data.DisplayPos.Y, cmd.ClipRect.Z - (cmd.ClipRect.X - data.DisplayPos.X), cmd.ClipRect.W - (cmd.ClipRect.Y - data.DisplayPos.Y));
-                    if (cmd.UserCallback != IntPtr.Zero)
+                    EnableScissor(cmd->ClipRect.X - data->DisplayPos.X, cmd->ClipRect.Y - data->DisplayPos.Y, cmd->ClipRect.Z - (cmd->ClipRect.X - data->DisplayPos.X), cmd->ClipRect.W - (cmd->ClipRect.Y - data->DisplayPos.Y));
+                    if (cmd->UserCallback != null)
                     {
-                        Callback cb = Marshal.GetDelegateForFunctionPointer<Callback>(cmd.UserCallback);
-                        cb(commandList, cmd);
-                        continue;
-                    }
+                        // the state is already set for every command, so there is nothing to do for a reset
+                        if ((IntPtr)cmd->UserCallback == ResetRenderStateCallback)
+                            continue;
 
-                    RenderTriangles(cmd.ElemCount, cmd.IdxOffset, commandList.IdxBuffer, commandList.VtxBuffer, cmd.TextureId);
+                        // use the default texture, since we don't know what the callback will draw
+                        Rlgl.SetTexture(0);
+                        Marshal.GetDelegateForFunctionPointer<ImDrawCallback>((IntPtr)cmd->UserCallback)(commandList, cmd);
+                    }
+                    else
+                    {
+                        RenderTriangles(cmd->ElemCount, cmd->IdxOffset, commandList->IdxBuffer.Data, commandList->VtxBuffer.Data, cmd->GetTexID());
+                    }
 
                     Rlgl.DrawRenderBatchActive();
                 }
@@ -645,12 +707,29 @@ namespace rlImGui_cs
         }
 
         /// <summary>
-        /// Cleanup ImGui and unload font atlas
+        /// Cleanup ImGui and unload the textures it manages. Must be called before the raylib window is closed
         /// </summary>
         public static void Shutdown()
         {
-            Raylib.UnloadTexture(FontTexture);
-            ImGui.DestroyContext();
+            if (ImGuiContext.IsNull)
+                return;
+
+            ImGui.SetCurrentContext(ImGuiContext);
+
+            unsafe
+            {
+                ImGuiPlatformIO* platformIO = ImGui.GetPlatformIO();
+                for (int i = 0; i < platformIO->Textures.Size; i++)
+                {
+                    // a higher ref count means the atlas is shared with another context that still needs it
+                    ImTextureData* tex = platformIO->Textures[i];
+                    if (tex->RefCount == 1)
+                        DestroyTexture(tex);
+                }
+            }
+
+            ImGui.DestroyContext(ImGuiContext);
+            ImGuiContext = default;
 
             if (LoadFontAwesome)
             {
@@ -664,13 +743,22 @@ namespace rlImGui_cs
         }
 
         /// <summary>
+        /// Gets the ImGui reference for a raylib texture, for use with ImGui functions that take a texture
+        /// </summary>
+        /// <param name="image">The raylib texture</param>
+        public static unsafe ImTextureRef GetTextureRef(Texture2D image)
+        {
+            return new ImTextureRef(null, new ImTextureID((ulong)image.Id));
+        }
+
+        /// <summary>
         /// Draw a texture as an image in an ImGui Context
         /// Uses the current ImGui Cursor position and the full texture size.
         /// </summary>
         /// <param name="image">The raylib texture to draw</param>
         public static void Image(Texture2D image)
         {
-            ImGui.Image(new IntPtr(image.Id), new Vector2(image.Width, image.Height));
+            ImGui.Image(GetTextureRef(image), new Vector2(image.Width, image.Height));
         }
 
         /// <summary>
@@ -683,7 +771,7 @@ namespace rlImGui_cs
         /// <param name="height">The height of the drawn image</param>
         public static void ImageSize(Texture2D image, int width, int height)
         {
-            ImGui.Image(new IntPtr(image.Id), new Vector2(width, height));
+            ImGui.Image(GetTextureRef(image), new Vector2(width, height));
         }
 
         /// <summary>
@@ -695,7 +783,7 @@ namespace rlImGui_cs
         /// <param name="size">The size of drawn image</param>
         public static void ImageSize(Texture2D image, Vector2 size)
         {
-            ImGui.Image(new IntPtr(image.Id), size);
+            ImGui.Image(GetTextureRef(image), size);
         }
 
         /// <summary>
@@ -734,7 +822,7 @@ namespace rlImGui_cs
                 uv1.Y = uv0.Y + (float)(sourceRect.Height / image.Height);
             }
 
-            ImGui.Image(new IntPtr(image.Id), new Vector2(destWidth, destHeight), uv0, uv1);
+            ImGui.Image(GetTextureRef(image), new Vector2(destWidth, destHeight), uv0, uv1);
         }
 
         /// <summary>
@@ -797,7 +885,7 @@ namespace rlImGui_cs
         /// <returns>True if the button was clicked</returns>
         public static bool ImageButtonSize(System.String name, Texture2D image, Vector2 size)
         {
-            return ImGui.ImageButton(name, new IntPtr(image.Id), size);
+            return ImGui.ImageButton(name, GetTextureRef(image), size);
         }
 
     }

@@ -15,7 +15,7 @@ using System;
 
 using Raylib_cs;
 using rlImGui_cs;
-using ImGuiNET;
+using Hexa.NET.ImGui;
 
 namespace editor_example
 {
@@ -51,9 +51,9 @@ namespace editor_example
             }
         }
 
-        static ImFontPtr DejaFont = null;
+        static ImFontPtr DejaFont = default;
 
-        static void Main(string[] args)
+        static unsafe void Main(string[] args)
         {
             Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint);
             Raylib.InitWindow(1280, 800, "raylib-Extras-cs [ImGui] example - editor ImGui Demo");
@@ -97,7 +97,7 @@ namespace editor_example
 
                 if (ImGui.Begin("Font Window"))
                 {
-                    ImGui.PushFont(DejaFont);
+                    ImGui.PushFont(DejaFont, 16);
                     ImGui.TextUnformatted("This is in a different font");
                     ImGui.PopFont();
                 }

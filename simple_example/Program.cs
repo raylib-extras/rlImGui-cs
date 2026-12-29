@@ -15,7 +15,7 @@ using System;
 
 using Raylib_cs;
 using rlImGui_cs;
-using ImGuiNET;
+using Hexa.NET.ImGui;
 
 namespace rlImGui_cs
 {

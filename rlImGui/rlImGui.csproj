@@ -7,21 +7,21 @@
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <Title>Raylib ImGui Inteface In C#</Title>
     <Authors>Chris Dill, Jeffery Myers</Authors>
-    <Description>Bindings to use ImGui.net with raylib-cs</Description>
+    <Description>Bindings to use Dear ImGui (Hexa.NET.ImGui) with raylib-cs</Description>
     <Copyright>2025 Jeffery Myers</Copyright>
     <PackageProjectUrl>https://github.com/raylib-extras/rlImGui-cs</PackageProjectUrl>
     <RepositoryUrl>https://github.com/raylib-extras/rlImGui-cs</RepositoryUrl>
     <PackageId>rlImgui-cs</PackageId>
     <SignAssembly>False</SignAssembly>
-    <AssemblyVersion>3.2.0</AssemblyVersion>
-    <FileVersion>3.2.0</FileVersion>
+    <AssemblyVersion>4.0.0</AssemblyVersion>
+    <FileVersion>4.0.0</FileVersion>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
-    <PackageTags>raylib;ImGui;ImGui.NET;gamedev;GUI; Immediate Mode;</PackageTags>
+    <PackageTags>raylib;ImGui;Hexa.NET.ImGui;gamedev;GUI; Immediate Mode;</PackageTags>
     <PackageReleaseNotes>Inital Release</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryType>git</RepositoryType>
-    <Version>3.2.0</Version>
+    <Version>4.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -36,7 +36,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
+    <PackageReference Include="Hexa.NET.ImGui" Version="2.2.9" />
     <PackageReference Include="Raylib-cs" Version="7.0.1" />
   </ItemGroup>
 

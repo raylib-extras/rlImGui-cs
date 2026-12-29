@@ -4,7 +4,7 @@ using System.Numerics;
 
 using Raylib_cs;
 using rlImGui_cs;
-using ImGuiNET;
+using Hexa.NET.ImGui;
 
 namespace editor_example
 {
@@ -90,13 +90,12 @@ namespace editor_example
 
                     ImGui.SameLine();
                     ImGui.TextUnformatted(String.Format("camera target X%f Y%f", Camera.Target.X, Camera.Target.Y));
-                    ImGui.EndChild();
                 }
+                ImGui.EndChild();
 
                 rlImGui.ImageRect(ViewTexture.Texture, (int)size.X, (int)size.Y, viewRect);
-
-                ImGui.End();
             }
+            ImGui.End();
             ImGui.PopStyleVar();
         }
 
